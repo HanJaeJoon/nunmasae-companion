@@ -125,8 +125,9 @@ describe('초성 검색', () => {
     expect(searchEntries(kagan, 'ㅋㅇㄱ ㄷ').map((e) => e.id)).toEqual(['kagan']);
   });
 
-  it('완성형 글자가 섞이면 초성 검색을 하지 않는다', () => {
-    expect(searchEntries(kagan, '케ㅇ')).toEqual([]);
+  it('완성형 글자가 섞이면 마지막 초성만 느슨하게 맞춘다', () => {
+    expect(searchEntries(kagan, '케ㅇ').map((e) => e.id)).toEqual(['kagan']);
+    expect(searchEntries(kagan, 'ㅋ이')).toEqual([]);
   });
 
   it('입력 배열에 있는 항목만 돌려준다', () => {
@@ -140,9 +141,14 @@ describe('한글 조합 중 검색', () => {
   const ids = (list: readonly Entry[], q: string) => searchEntries(list, q).map((e) => e.id);
 
   it('자판 조합 단계마다 케이건 드라카를 찾는다', () => {
-    for (const q of ['ㅋ', '케', '켕', '케이', '케익', '케이거', '케이건', '케이건 드', '케이건 들', '케이건 드라카']) {
+    for (const q of ['ㅋ', '케', '켕', '케이', '케익', '케이거', '케이건', '케이건 ㄷ', '케이건 드', '케이건 들', '케이건 드라카']) {
       expect(ids(ENTRIES, q)).toContain('kagan');
     }
+  });
+
+  it('둘째 단어의 첫 자음만 친 단계에서도 찾는다', () => {
+    expect(ids(ENTRIES, '하인샤 ㄷ')).toContain('hainsha');
+    expect(ids(ENTRIES, '하인샤 ㄱ')).not.toContain('hainsha');
   });
 
   it('마지막이 아닌 글자는 그대로 비교한다', () => {

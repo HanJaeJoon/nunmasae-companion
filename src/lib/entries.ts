@@ -62,8 +62,10 @@ const syllables = (from: number, count: number) =>
   `[${String.fromCharCode(from)}-${String.fromCharCode(from + count - 1)}]`;
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** 조합 중일 수 있는 마지막 글자. 케이거 -> 거~겋, 케익 -> 익 또는 이 + 가~깋. 겹받침은 그 글자 그대로. */
+/** 조합 중일 수 있는 마지막 글자. ㄷ -> 다~딯, 케이거 -> 거~겋, 케익 -> 익 또는 이 + 가~깋. 겹받침은 그 글자 그대로. */
 function composingRe(c: string): string {
+  const initial = CHOSUNG.indexOf(c);
+  if (initial >= 0) return syllables(0xac00 + initial * 588, 588);
   const code = c.charCodeAt(0) - 0xac00;
   if (code < 0 || code > 11171) return escapeRe(c);
   const jong = code % 28;
@@ -75,7 +77,7 @@ function composingRe(c: string): string {
 /**
  * 이름(ko/en)에 검색어가 들어 있는 항목. 검색어가 비어 있으면 그대로 돌려준다.
  * 검색어가 초성으로만 되어 있으면 한국어 이름의 초성과 공백 없이 비교한다(ㅋㅇㄱ -> 케이건).
- * 그 밖에는 자판으로 조합 중인 마지막 글자를 느슨하게 맞춰 입력 도중 결과가 비지 않게 한다(켕 -> 케이건).
+ * 그 밖에는 자판으로 조합 중인 마지막 글자를 느슨하게 맞춰 입력 도중 결과가 비지 않게 한다(켕, 케ㅇ -> 케이건).
  */
 export function searchEntries(entries: readonly Entry[], query: string): Entry[] {
   const q = query.trim().toLowerCase();
@@ -84,15 +86,7 @@ export function searchEntries(entries: readonly Entry[], query: string): Entry[]
   const chosungOnly = [...compact].every((c) => CHOSUNG.includes(c));
   const chars = [...(chosungOnly ? compact : q)];
   const re = new RegExp(
-    chars
-      .map((c, i) =>
-        chosungOnly
-          ? syllables(0xac00 + CHOSUNG.indexOf(c) * 588, 588)
-          : i === chars.length - 1
-            ? composingRe(c)
-            : escapeRe(c),
-      )
-      .join(''),
+    chars.map((c, i) => (chosungOnly || i === chars.length - 1 ? composingRe(c) : escapeRe(c))).join(''),
   );
   return entries.filter(
     (e) => e.name.en.toLowerCase().includes(q) || re.test(chosungOnly ? e.name.ko.replace(/\s/g, '') : e.name.ko),
