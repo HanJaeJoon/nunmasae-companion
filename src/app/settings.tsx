@@ -52,7 +52,7 @@ export default function SettingsScreen() {
     ));
 
   const subject = encodeURIComponent(t('reportSubject'));
-  const body = encodeURIComponent(t('reportBody'));
+  const body = encodeURIComponent(t('reportBody', { n: progress ?? '' }));
   const reportLinks = [
     { label: t('reportIssue'), url: `${BRANDING.newIssueUrl}/choose` },
     {
