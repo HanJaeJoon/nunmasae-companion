@@ -30,7 +30,6 @@
 | `assets/images/android-icon-background.png` | 적응형 아이콘 배경 | 432x432 PNG |
 | `assets/images/android-icon-monochrome.png` | 테마 아이콘 (Android 13+) | 432x432 PNG, 단색 실루엣 |
 | `assets/images/splash-icon.png` | 스플래시 로고 | 정사각 PNG, `app.json` 의 `imageWidth` 기준 |
-| `assets/images/favicon.png` | 웹 파비콘 | 48x48 PNG (Android 출시에는 무관) |
 | `assets/expo.icon/` | iOS 아이콘 묶음 | iOS 출시 안 하면 무관 |
 
 Play Console 에 따로 업로드하는 것 (`docs/store-listing/graphics/` 에 생성된다):

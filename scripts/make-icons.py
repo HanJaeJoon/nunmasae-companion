@@ -157,7 +157,6 @@ def main():
     # 스플래시. 배경이 진한 브랜드 색이라 흰 마크를 쓴다.
     # imageWidth 가 작으면 작게 렌더되므로 여백을 거의 두지 않는다.
     render(512, fg=WHITE, mark_ratio=0.92, path=p(IMAGES, "splash-icon.png"))
-    render(48, bg=BRAND, mark_ratio=0.70, path=p(IMAGES, "favicon.png"))
 
     print("docs/store-listing/graphics (Play Console 에 직접 업로드):")
     render(512, bg=BRAND, path=p(STORE, "play-icon-512.png"))

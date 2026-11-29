@@ -38,10 +38,6 @@
         "android": { "app_name": "눈마새 길잡이" }
       }
     },
-    "web": {
-      "output": "static",
-      "favicon": "./assets/images/favicon.png"
-    },
     "plugins": [
       "expo-router",
       [
