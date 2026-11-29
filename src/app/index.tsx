@@ -154,6 +154,8 @@ export default function Index() {
 
       {counts.length > 0 && (
         <ScrollView
+          // 칩 구성이 바뀌면 다시 마운트해 스크롤을 처음으로 돌린다. 밀어 둔 위치가 남으면 줄어든 칩이 화면 밖으로 잘린다.
+          key={counts.map((c) => c.race).join()}
           horizontal
           showsHorizontalScrollIndicator={false}
           accessibilityRole="radiogroup"
