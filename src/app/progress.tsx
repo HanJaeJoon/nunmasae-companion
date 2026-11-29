@@ -57,7 +57,7 @@ export default function ProgressScreen() {
               {i > 0 && <View style={[styles.rule, { backgroundColor: colors.rule }]} />}
               <Pressable
                 accessibilityRole="radio"
-                accessibilityState={{ selected, checked: selected }}
+                accessibilityState={{ checked: selected }}
                 onPress={() => choose(n)}
                 onPressIn={() => setPressing(n)}
                 onPressOut={() => setPressing(null)}

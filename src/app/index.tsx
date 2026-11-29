@@ -170,7 +170,7 @@ export default function Index() {
               <Pressable
                 key={c.race ?? 'all'}
                 accessibilityRole="radio"
-                accessibilityState={{ selected, checked: selected }}
+                accessibilityState={{ checked: selected }}
                 onPress={() => setRace(c.race)}
                 style={styles.chipHit}
               >

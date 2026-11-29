@@ -100,7 +100,7 @@ export default function SettingsScreen() {
               <Pressable
                 key={l.locale}
                 accessibilityRole="radio"
-                accessibilityState={{ selected, checked: selected }}
+                accessibilityState={{ checked: selected }}
                 onPress={() => setLocale(l.locale)}
                 style={({ pressed }) => [
                   styles.segment,
