@@ -93,6 +93,13 @@ export function searchEntries(entries: readonly Entry[], query: string): Entry[]
   );
 }
 
+/** 검색어를 조합 확장 없이 그대로 포함하는 항목을 앞으로 옮긴다(건 -> 거나... 보다 건... 먼저). 나머지 순서는 유지한다. */
+export function literalFirst(entries: readonly Entry[], query: string): Entry[] {
+  const q = query.trim().toLowerCase();
+  const literal = (e: Entry) => e.name.en.toLowerCase().includes(q) || e.name.ko.includes(q);
+  return [...entries.filter(literal), ...entries.filter((e) => !literal(e))];
+}
+
 /** 인물 탭 종족 칩의 순서. 여기 없는 종족과 race 가 없는 인물은 "전체" 에서만 보인다. */
 export const RACE_CHIPS = ['human', 'nhaga', 'rekon', 'tokkebi'] as const;
 

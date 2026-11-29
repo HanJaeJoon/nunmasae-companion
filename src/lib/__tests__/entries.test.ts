@@ -8,6 +8,7 @@ import {
   isMasked,
   isNewEntry,
   isNewFact,
+  literalFirst,
   mentionedIn,
   nextNewSince,
   raceCounts,
@@ -166,6 +167,12 @@ describe('한글 조합 중 검색', () => {
   it('영문 검색과 정규식 문자는 그대로 다룬다', () => {
     expect(ids(kagan, 'kag')).toEqual(['kagan']);
     expect(ids(kagan, '(')).toEqual([]);
+  });
+
+  it('친 글자 그대로 맞는 항목을 앞에 두고 나머지 순서는 유지한다', () => {
+    const list = [entry('거나', [1]), entry('건물', [1]), entry('거너', [1]), entry('대건', [1])];
+    expect(literalFirst(searchEntries(list, '건'), '건').map((e) => e.id)).toEqual(['건물', '대건', '거나', '거너']);
+    expect(literalFirst(list, '').map((e) => e.id)).toEqual(['거나', '건물', '거너', '대건']);
   });
 });
 

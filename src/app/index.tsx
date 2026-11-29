@@ -12,6 +12,7 @@ import {
   ENTRIES,
   filterByRace,
   isNewEntry,
+  literalFirst,
   raceCounts,
   searchEntries,
   secondaryLocale,
@@ -54,8 +55,12 @@ export default function Index() {
   if (chosen !== race) setRace(chosen);
 
   const items = useMemo(
-    () => filterByRace(found, chosen).sort((a, b) => a.name[locale].localeCompare(b.name[locale], locale)),
-    [found, chosen, locale],
+    () =>
+      literalFirst(
+        filterByRace(found, chosen).sort((a, b) => a.name[locale].localeCompare(b.name[locale], locale)),
+        query,
+      ),
+    [found, chosen, locale, query],
   );
 
   // 보이는 항목 기준으로만 판정해야 진행 너머 항목의 유형이 드러나지 않는다.
