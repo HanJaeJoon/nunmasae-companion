@@ -42,3 +42,9 @@ This is a fan-made app. It is not affiliated with or endorsed by the author, the
 - Search Korean names by their initial consonants.
 - The New badge also marks entries that gained new facts.
 - Some English names now follow the published English edition (Carabora, Novice, Sky Ray).
+
+## Release notes - versionCode 8 (500)
+
+- Search results no longer blink while you type a Korean name.
+- Fixed race chips being cut off when searching after scrolling the chip row.
+- TalkBack: revealing a hidden major twist now reads that sentence, and selected options are announced once.
