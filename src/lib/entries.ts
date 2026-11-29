@@ -56,28 +56,47 @@ export function visibleFacts(entry: Entry, progress: number): Fact[] {
 }
 
 const CHOSUNG = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+// 종성 순서. 0 번은 받침 없음.
+const JONGSUNG = ' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+const syllables = (from: number, count: number) =>
+  `[${String.fromCharCode(from)}-${String.fromCharCode(from + count - 1)}]`;
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function toChosung(s: string): string {
-  return [...s]
-    .map((c) => {
-      const code = c.charCodeAt(0);
-      return code >= 0xac00 && code <= 0xd7a3 ? CHOSUNG[Math.floor((code - 0xac00) / 588)] : c;
-    })
-    .join('');
+/** 조합 중일 수 있는 마지막 글자. 케이거 -> 거~겋, 케익 -> 익 또는 이 + 가~깋. 겹받침은 그 글자 그대로. */
+function composingRe(c: string): string {
+  const code = c.charCodeAt(0) - 0xac00;
+  if (code < 0 || code > 11171) return escapeRe(c);
+  const jong = code % 28;
+  if (jong === 0) return syllables(0xac00 + code, 28);
+  const next = CHOSUNG.indexOf(JONGSUNG[jong]);
+  return next < 0 ? c : `(?:${c}|${String.fromCharCode(0xac00 + code - jong)}${syllables(0xac00 + next * 588, 588)})`;
 }
 
 /**
  * 이름(ko/en)에 검색어가 들어 있는 항목. 검색어가 비어 있으면 그대로 돌려준다.
  * 검색어가 초성으로만 되어 있으면 한국어 이름의 초성과 공백 없이 비교한다(ㅋㅇㄱ -> 케이건).
+ * 그 밖에는 자판으로 조합 중인 마지막 글자를 느슨하게 맞춰 입력 도중 결과가 비지 않게 한다(켕 -> 케이건).
  */
 export function searchEntries(entries: readonly Entry[], query: string): Entry[] {
   const q = query.trim().toLowerCase();
   if (!q) return [...entries];
   const compact = q.replace(/\s/g, '');
-  if ([...compact].every((c) => CHOSUNG.includes(c))) {
-    return entries.filter((e) => toChosung(e.name.ko.replace(/\s/g, '')).includes(compact));
-  }
-  return entries.filter((e) => e.name.en.toLowerCase().includes(q) || e.name.ko.includes(q));
+  const chosungOnly = [...compact].every((c) => CHOSUNG.includes(c));
+  const chars = [...(chosungOnly ? compact : q)];
+  const re = new RegExp(
+    chars
+      .map((c, i) =>
+        chosungOnly
+          ? syllables(0xac00 + CHOSUNG.indexOf(c) * 588, 588)
+          : i === chars.length - 1
+            ? composingRe(c)
+            : escapeRe(c),
+      )
+      .join(''),
+  );
+  return entries.filter(
+    (e) => e.name.en.toLowerCase().includes(q) || re.test(chosungOnly ? e.name.ko.replace(/\s/g, '') : e.name.ko),
+  );
 }
 
 /** 인물 탭 종족 칩의 순서. 여기 없는 종족과 race 가 없는 인물은 "전체" 에서만 보인다. */
@@ -165,7 +184,7 @@ function nameRe(name: string, locale: Locale): RegExp {
   const key = `${locale}:${name}`;
   let re = nameRes.get(key);
   if (!re) {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escaped = escapeRe(name);
     // 영어는 복수형과 단수형을 같은 이름으로 본다(Guardian Generals, Kitaljer Hunter).
     re = new RegExp(
       locale === 'ko' ? `(?<![${HANGUL}])${escaped}${KO_TAIL}` : `(?<!\\w)${escaped.replace(/s$/, '')}s?(?!\\w)`,

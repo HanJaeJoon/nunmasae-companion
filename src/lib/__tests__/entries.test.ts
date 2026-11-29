@@ -135,6 +135,34 @@ describe('초성 검색', () => {
   });
 });
 
+describe('한글 조합 중 검색', () => {
+  const kagan = ENTRIES.filter((e) => e.id === 'kagan');
+  const ids = (list: readonly Entry[], q: string) => searchEntries(list, q).map((e) => e.id);
+
+  it('자판 조합 단계마다 케이건 드라카를 찾는다', () => {
+    for (const q of ['ㅋ', '케', '켕', '케이', '케익', '케이거', '케이건', '케이건 드', '케이건 들', '케이건 드라카']) {
+      expect(ids(ENTRIES, q)).toContain('kagan');
+    }
+  });
+
+  it('마지막이 아닌 글자는 그대로 비교한다', () => {
+    expect(ids(kagan, '켕이')).toEqual([]);
+    expect(ids(kagan, '커이')).toEqual([]);
+  });
+
+  it('받침 있는 마지막 글자는 그 글자이거나 받침이 다음 초성으로 넘어간 경우만 맞춘다', () => {
+    expect(ids(kagan, '케잇')).toEqual([]);
+    const list = [entry('닭', [1]), entry('달가', [1])];
+    // 겹받침은 나눠 맞추지 않는다(닭 -> 달 + 가~깋 아님).
+    expect(ids(list, '닭')).toEqual(['닭']);
+  });
+
+  it('영문 검색과 정규식 문자는 그대로 다룬다', () => {
+    expect(ids(kagan, 'kag')).toEqual(['kagan']);
+    expect(ids(kagan, '(')).toEqual([]);
+  });
+});
+
 describe('groupFactsByAt', () => {
   it('보이는 사실을 권별로 묶고 순서를 유지한다', () => {
     const groups = groupFactsByAt(visibleFacts(entry('a', [3, 1, 2, 1]), 2));
