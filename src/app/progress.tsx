@@ -85,12 +85,20 @@ export default function ProgressScreen() {
                   {showEnglish && (
                     <>
                       <Text style={[styles.edition, { color: colors.text }]}>{BOOKS[n].ko}</Text>
-                      <Text style={[styles.edition, { color: BOOKS[n].en ? colors.text : colors.subtext }]}>
+                      <Text
+                        style={[
+                          styles.edition,
+                          // 라이트에서 subtext 는 newBg 위에서 대비가 4.5:1 에 못 미친다.
+                          { color: BOOKS[n].en ? colors.text : selected ? colors.newInk : colors.subtext },
+                        ]}
+                      >
                         {BOOKS[n].en ?? t('englishNotYet')}
                       </Text>
                     </>
                   )}
                 </View>
+                {/* 배경 색조만으로는 구분이 약해 모양으로도 선택을 알린다. */}
+                {selected && <View style={[styles.check, { borderColor: colors.accent }]} />}
               </Pressable>
             </View>
           );
@@ -160,6 +168,15 @@ const styles = StyleSheet.create({
   edition: {
     fontSize: 14,
     lineHeight: 20,
+  },
+  // 오른쪽과 아래 테두리만 보여 획의 중심이 박스 중심보다 낮으므로 그만큼 올린다.
+  check: {
+    width: 7,
+    height: 13,
+    marginRight: 6,
+    borderRightWidth: 2,
+    borderBottomWidth: 2,
+    transform: [{ translateY: -2 }, { rotate: '45deg' }],
   },
   note: {
     fontSize: 14,
