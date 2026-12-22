@@ -112,6 +112,7 @@ export default function Index() {
           onChangeText={setQuery}
           autoCorrect={false}
           autoCapitalize="none"
+          returnKeyType="search"
         />
         {query !== '' && (
           <Pressable
