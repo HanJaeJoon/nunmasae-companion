@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookShelf } from '@/components/BookShelf';
 import { BrandRow } from '@/components/BrandRow';
@@ -12,6 +13,7 @@ import { useSettings } from '@/lib/settings';
 export default function ProgressScreen() {
   const { hydrated, progress, locale, setProgress, t } = useSettings();
   const colors = useAppColors();
+  const insets = useSafeAreaInsets();
   // 누르는 동안 위 책등이 그 권까지 채워져 고르기 전에 미리 보인다.
   const [pressing, setPressing] = useState<Progress | null>(null);
 
@@ -29,7 +31,10 @@ export default function ProgressScreen() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
+    >
       {changing ? (
         <HeaderBar />
       ) : (
@@ -100,7 +105,6 @@ export default function ProgressScreen() {
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
-    paddingBottom: 32,
     gap: 24,
   },
   intro: {

@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookShelf } from '@/components/BookShelf';
 import { Chevron, HeaderBar } from '@/components/HeaderBar';
@@ -19,6 +20,7 @@ const LANGUAGES: { locale: Locale; label: string }[] = [
 export default function SettingsScreen() {
   const { progress, locale, setLocale, t } = useSettings();
   const colors = useAppColors();
+  const insets = useSafeAreaInsets();
 
   // fit 이면 패널이 내용 폭만큼만 차지한다 (언어 세그먼트는 패널 자체가 트랙이다).
   const section = (title: string, description: string, children: ReactNode, fit = false) => (
@@ -68,7 +70,10 @@ export default function SettingsScreen() {
   ];
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
+    >
       <HeaderBar />
       <Text accessibilityRole="header" style={[styles.h1, { color: colors.text }]}>
         {t('settings')}
@@ -130,7 +135,6 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
-    paddingBottom: 32,
     gap: 28,
   },
   h1: {

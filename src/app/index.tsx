@@ -1,6 +1,7 @@
 import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookShelf } from '@/components/BookShelf';
 import { BrandRow } from '@/components/BrandRow';
@@ -33,6 +34,7 @@ const RACE_NAMES = new Map(ENTRIES.filter((e) => e.type === 'race').map((e) => [
 export default function Index() {
   const { hydrated, progress, newSince, locale, t } = useSettings();
   const colors = useAppColors();
+  const insets = useSafeAreaInsets();
   const [tab, setTab] = useState(0);
   const [query, setQuery] = useState('');
   const [race, setRace] = useState<string | null>(null);
@@ -208,7 +210,8 @@ export default function Index() {
         keyExtractor={(e) => e.id}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-        contentContainerStyle={styles.list}
+        // edge-to-edge 라 내비게이션 바 높이를 더하지 않으면 마지막 행이 바에 가려진다.
+        contentContainerStyle={[styles.list, { paddingBottom: 32 + insets.bottom }]}
         ItemSeparatorComponent={() => (
           <View style={[styles.separator, { backgroundColor: colors.panel }]}>
             <View style={[styles.rule, { backgroundColor: colors.rule }]} />
@@ -356,7 +359,6 @@ const styles = StyleSheet.create({
   },
   list: {
     paddingTop: 12,
-    paddingBottom: 32,
   },
   row: {
     flexDirection: 'row',

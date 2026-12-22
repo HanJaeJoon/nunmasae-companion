@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookShelf } from '@/components/BookShelf';
 import { HeaderBar } from '@/components/HeaderBar';
@@ -26,6 +27,7 @@ export default function EntryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { hydrated, progress, newSince, locale, t } = useSettings();
   const colors = useAppColors();
+  const insets = useSafeAreaInsets();
   // 드러낸 주요 사실. 저장하지 않으므로 화면을 벗어나면 다시 가려진다.
   const [revealed, setRevealed] = useState<ReadonlySet<Fact>>(new Set());
   // 누른 가림 행이 사라지면 TalkBack 포커스가 다른 가림 행으로 튀므로 드러난 문장으로 옮긴다.
@@ -51,7 +53,10 @@ export default function EntryScreen() {
   const openEntry = (target: string) => router.push({ pathname: '/entry/[id]', params: { id: target } });
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
+    >
       <HeaderBar />
 
       {visible ? (
@@ -188,7 +193,6 @@ export default function EntryScreen() {
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
-    paddingBottom: 32,
     gap: 16,
   },
   head: {
