@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   },
   fit: {
     alignSelf: 'flex-start',
-    borderRadius: 24,
+    borderRadius: 28,
   },
   row: {
     flexDirection: 'row',
@@ -189,10 +189,10 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   segment: {
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: 'center',
     paddingHorizontal: 20,
-    borderRadius: 20,
+    borderRadius: 24,
   },
   segmentText: {
     fontSize: 16,

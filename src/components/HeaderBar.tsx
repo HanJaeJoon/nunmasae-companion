@@ -47,11 +47,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    minHeight: 44,
+    minHeight: 48,
     paddingLeft: 12,
     paddingRight: 12,
     marginLeft: -8,
-    borderRadius: 22,
+    borderRadius: 24,
   },
   link: {
     fontSize: 16,

@@ -253,11 +253,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   textButton: {
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: 'center',
     paddingHorizontal: 12,
     marginRight: -12,
-    borderRadius: 22,
+    borderRadius: 24,
   },
   action: {
     fontSize: 14,
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     minWidth: 64,
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: 8,
     paddingVertical: 6,
     marginRight: -8,
@@ -293,20 +293,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 22,
-    minHeight: 44,
+    borderRadius: 24,
+    minHeight: 48,
     paddingLeft: 16,
   },
   searchInput: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 48,
     fontSize: 16,
   },
   clear: {
-    minHeight: 44,
+    minHeight: 48,
     justifyContent: 'center',
     paddingHorizontal: 14,
-    borderRadius: 22,
+    borderRadius: 24,
   },
   // ScrollView 기본값 flexShrink: 1 이면 목록에 밀려 줄어들면서 밑줄이 잘린다.
   tabs: {
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: 10,
     borderBottomWidth: 2,
   },
@@ -342,11 +342,13 @@ const styles = StyleSheet.create({
   },
   // 보이는 칩은 낮게 두고 눌리는 영역만 48dp 로 둔다.
   chipHit: {
+    minWidth: 48,
     minHeight: 48,
     justifyContent: 'center',
   },
   chip: {
     minHeight: 34,
+    alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 14,
     borderWidth: 1,
