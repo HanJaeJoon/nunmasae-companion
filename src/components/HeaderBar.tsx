@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAppColors } from '@/lib/colors';
 import { useSettings } from '@/lib/settings';
+import { radius, space, TOUCH, type } from '@/lib/tokens';
 
 /** 선으로 그린 꺾쇠. 글리프 대신 View 로 그려 글꼴과 무관하게 같은 모양이다. */
 export function Chevron({ color, direction = 'right' }: { color: string; direction?: 'left' | 'right' }) {
@@ -41,21 +42,20 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 48,
+    minHeight: TOUCH,
   },
   hit: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    minHeight: 48,
-    paddingLeft: 12,
-    paddingRight: 12,
-    marginLeft: -8,
-    borderRadius: 24,
+    gap: space.sm,
+    minHeight: TOUCH,
+    paddingHorizontal: space.md,
+    marginLeft: -space.sm,
+    borderRadius: radius.pill,
   },
   link: {
-    fontSize: 16,
-    fontWeight: '600',
+    ...type.body,
+    fontWeight: type.label.fontWeight,
   },
   chevron: {
     width: 8,

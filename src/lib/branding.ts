@@ -33,34 +33,73 @@ export const BRANDING = {
 
 /** 브랜드 색에서 파생돼 kit/theme 의 기본 팔레트를 덮어쓰는 값. */
 export const THEME_OVERRIDES = {
-  light: { background: '#f5f4f2', border: '#e2dfd8', bannerBg: '#e3eeec', faint: '#6b6f6d' },
-  dark: { background: '#111413', card: '#1a1f1e', border: '#2e3735', bannerBg: '#15302d', faint: '#949494' },
+  light: { background: '#f3f1ec', text: '#262b2a', subtext: '#5c6462', border: '#e4e0d8', bannerBg: '#e3eeec' },
+  dark: {
+    background: '#111413',
+    card: '#1a1f1e',
+    text: '#eef1f0',
+    subtext: '#a9b1af',
+    border: '#2e3735',
+    bannerBg: '#15302d',
+    faint: '#949494',
+  },
 } as const;
 
 /**
- * 테두리 없는 톤 패널과 그 안의 선. 패널은 바탕에서 브랜드 청록 쪽으로 한 단계만 물든 색이다.
- * rule 은 패널 안 행 구분선, pressed 는 눌림 톤, newBg/newInk 는 New 표식, spineEmpty 는 안 읽은 책등,
- * spineRead 는 고르지 않은 권 행의 읽은 책등(accent 를 아끼려고 회색).
+ * 앱 전용 색 역할. 종이색 바탕 위 흰 카드에, 채움은 브랜드 청록을 가장 중요한 것에만 쓴다.
+ * - panel 카드 면, rule 카드 안 구분선, outline 입력란과 라디오 경계(바탕, 카드와 3:1 이상), pressed 눌림 톤
+ * - tint 선택된 행 배경, newBg/newInk New 표식
+ * - majorBg/majorInk/majorBar 주요 반전 표식과 가림 블록. 청록과 구별되는 호박색
+ * - spineEmpty 안 읽은 책등, spineRead 고르지 않은 권 행의 읽은 책등(accent 를 아끼려고 회색)
+ * - band/onBand/onBandMuted 채운 진행 카드와 그 위 글자, bandSpineEmpty/bandChip 그 위 빈 책등과 알약
+ * - primary/onPrimary/primaryPressed 채움 버튼, 선택 칩, 선택 세그먼트
  */
 export const SURFACES = {
   light: {
-    panel: '#edf2ef',
-    rule: '#dce4e1',
-    pressed: '#e1e9e6',
+    panel: '#ffffff',
+    rule: '#ece9e2',
+    outline: '#848d8b',
+    pressed: '#eef2f0',
+    tint: '#e6f1ee',
     newBg: '#d3e6e2',
     newInk: '#1f4f4b',
+    majorBg: '#f6e7c8',
+    majorInk: '#7a4a06',
+    majorBar: '#e6cf9d',
     spineEmpty: '#d3dedb',
     spineRead: '#97a29f',
-    segment: '#ffffff',
+    band: '#2F6F6A',
+    onBand: '#ffffff',
+    onBandMuted: '#dcebe8',
+    bandSpineEmpty: 'rgba(255,255,255,0.28)',
+    // 이보다 밝으면 알약 위 흰 글자의 대비가 4.5:1에 못 미친다.
+    bandChip: 'rgba(255,255,255,0.11)',
+    primary: '#2F6F6A',
+    onPrimary: '#ffffff',
+    primaryPressed: '#275d59',
+    segment: '#e6f1ee',
   },
   dark: {
-    panel: '#1a2120',
+    panel: '#1a1f1e',
     rule: '#27302e',
+    outline: '#6f7a78',
     pressed: '#232c2a',
+    tint: '#1e3b38',
     newBg: '#1e3b38',
     newInk: '#a4d6cf',
-    spineEmpty: '#2c3735',
+    majorBg: '#3a2e14',
+    majorInk: '#ecc46f',
+    majorBar: '#57461f',
+    spineEmpty: '#3d4a47',
     spineRead: '#7b8684',
+    band: '#1f4b47',
+    onBand: '#ffffff',
+    onBandMuted: '#b9d6d1',
+    bandSpineEmpty: 'rgba(255,255,255,0.28)',
+    bandChip: 'rgba(255,255,255,0.16)',
+    primary: '#7DBDB5',
+    onPrimary: '#0d2422',
+    primaryPressed: '#6aa9a1',
     segment: '#303a38',
   },
 } as const;

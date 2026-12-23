@@ -2,17 +2,23 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useAppColors } from '@/lib/colors';
 import { useSettings } from '@/lib/settings';
+import { radius, space, type } from '@/lib/tokens';
+
+/** NewBadge와 MajorBadge가 함께 쓰는 알약 모양. */
+export function Badge({ label, background, ink }: { label: string; background: string; ink: string }) {
+  return (
+    <View style={[styles.badge, { backgroundColor: background }]}>
+      <Text style={[styles.text, { color: ink }]} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
 
 export function NewBadge() {
   const { t } = useSettings();
   const colors = useAppColors();
-  return (
-    <View style={[styles.badge, { backgroundColor: colors.newBg }]}>
-      <Text style={[styles.text, { color: colors.newInk }]} numberOfLines={1}>
-        {t('newBadge')}
-      </Text>
-    </View>
-  );
+  return <Badge label={t('newBadge')} background={colors.newBg} ink={colors.newInk} />;
 }
 
 const styles = StyleSheet.create({
@@ -21,11 +27,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     minHeight: 20,
     justifyContent: 'center',
-    borderRadius: 10,
-    paddingHorizontal: 8,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.sm,
   },
-  text: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
+  text: type.badge,
 });
