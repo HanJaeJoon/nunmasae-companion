@@ -1,26 +1,45 @@
 import { Redirect, router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AccessibilityInfo,
+  FlatList,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  useColorScheme,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookShelf } from '@/components/BookShelf';
 import { BrandRow } from '@/components/BrandRow';
+import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { CloseGlyph, SearchGlyph } from '@/components/Glyphs';
 import { NewBadge } from '@/components/NewBadge';
 import { TYPE_KEYS } from '@/components/TypeLabel';
 import { useAppColors } from '@/lib/colors';
 import {
   activeRace,
+  BOOKS,
+  chipCounts,
   ENTRIES,
-  filterByRace,
+  filterByChip,
   isNewEntry,
   literalFirst,
-  raceCounts,
+  NEW_CHIP,
   searchEntries,
   secondaryLocale,
   visibleEntries,
+  type Entry,
   type EntryType,
 } from '@/lib/entries';
 import { useSettings } from '@/lib/settings';
+import { radius, space, TOUCH, type } from '@/lib/tokens';
 
 const TABS: { label: string; types: EntryType[] }[] = [
   { label: 'tabCharacters', types: ['character', 'creature'] },
@@ -34,9 +53,14 @@ const RACE_NAMES = new Map(ENTRIES.filter((e) => e.type === 'race').map((e) => [
 export default function Index() {
   const { hydrated, progress, newSince, locale, t } = useSettings();
   const colors = useAppColors();
+  const dark = useColorScheme() === 'dark';
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
+  const listRef = useRef<FlatList<Entry>>(null);
+  const inputRef = useRef<TextInput>(null);
   const [tab, setTab] = useState(0);
   const [query, setQuery] = useState('');
+  const [focused, setFocused] = useState(false);
   const [race, setRace] = useState<string | null>(null);
 
   const other = secondaryLocale(locale);
@@ -51,22 +75,50 @@ export default function Index() {
     [visible, searching, query, tab],
   );
 
-  const counts = useMemo(() => (tab === 0 ? raceCounts(found) : []), [found, tab]);
-  const chosen = activeRace(counts, race);
+  const counts = useMemo(
+    () => chipCounts(found, progress ?? 0, newSince, tab === 0),
+    [found, progress, newSince, tab],
+  );
+  // 검색은 전 탭 대상이라 칩을 숨기고 거르지도 않는다. 고른 칩은 남겨 두어 검색을 지우면 돌아온다.
+  const chosen = searching ? null : activeRace(counts, race);
   // 고른 칩이 0 이 되어 사라지거나 다른 탭으로 가면 전체로 돌린다.
-  if (chosen !== race) setRace(chosen);
+  if (!searching && chosen !== race) setRace(chosen);
 
   const items = useMemo(
     () =>
       literalFirst(
-        filterByRace(found, chosen).sort((a, b) => a.name[locale].localeCompare(b.name[locale], locale)),
+        filterByChip(found, chosen, progress ?? 0, newSince).sort((a, b) =>
+          a.name[locale].localeCompare(b.name[locale], locale),
+        ),
         query,
       ),
-    [found, chosen, locale, query],
+    [found, chosen, progress, newSince, locale, query],
   );
 
   // 보이는 항목 기준으로만 판정해야 진행 너머 항목의 유형이 드러나지 않는다.
   const showType = searching || new Set(items.map((e) => e.type)).size > 1;
+
+  // 스크롤 위치가 남으면 바뀐 목록의 중간이나 끝 너머가 보인다.
+  useEffect(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [tab, chosen, searching, progress]);
+
+  const noMatches = searching && items.length === 0 ? t('noMatches', { n: progress }) : null;
+  // 결과가 없는 채로 더 입력해도 문구가 같아 한 번만 읽는다.
+  useEffect(() => {
+    if (noMatches && Platform.OS !== 'web') AccessibilityInfo.announceForAccessibility(noMatches);
+  }, [noMatches]);
+
+  // 누른 지우기 버튼이 사라지므로 포커스를 검색란으로 돌려준다.
+  const clearQuery = () => {
+    setQuery('');
+    inputRef.current?.focus();
+    if (Platform.OS === 'web') return;
+    // 입력 중이면 focus() 는 아무 일도 하지 않아 TalkBack 포커스는 따로 옮긴다. 버튼이 사라진 뒤여야 해서 늦춘다.
+    setTimeout(() => {
+      if (inputRef.current) AccessibilityInfo.sendAccessibilityEvent(inputRef.current, 'focus');
+    }, 300);
+  };
 
   if (!hydrated) return null;
   if (progress === null) return <Redirect href="/progress" />;
@@ -79,37 +131,79 @@ export default function Index() {
           onPress={() => router.push('/settings')}
           style={({ pressed }) => [styles.textButton, pressed && { backgroundColor: colors.pressed }]}
         >
-          <Text style={[styles.action, { color: colors.text }]}>{t('settings')}</Text>
+          <Text style={[type.label, { color: colors.text }]}>{t('settings')}</Text>
         </Pressable>
       </BrandRow>
 
-      <View style={styles.greeting}>
-        <View style={styles.greetingText}>
-          <Text accessibilityRole="header" style={[styles.h1, { color: colors.text }]}>
-            {t('greeting', { n: progress })}
-          </Text>
-          <Text style={[styles.sub, { color: colors.subtext }]}>{t('openCount', { count: visible.length })}</Text>
-        </View>
+      {/* 카드가 고정돼 있어 키보드가 뜨면 검색 결과가 보일 자리가 좁다. */}
+      {!searching && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('readThrough', { n: progress })}
           accessibilityHint={t('changeProgress')}
+          // 이름을 따로 주면 카드 안의 글자는 읽히지 않으므로 열린 항목 수는 값으로 알린다.
+          accessibilityValue={{ text: t('openCount', { count: visible.length }) }}
           onPress={() => router.push('/progress')}
-          style={({ pressed }) => [styles.change, pressed && { backgroundColor: colors.pressed }]}
+          style={styles.bandHit}
         >
-          <BookShelf read={progress} size={26} />
-          <Text style={[styles.action, { color: colors.text }]}>{t('changeProgress')}</Text>
+          {({ pressed }) => {
+            // 다크의 primaryPressed 는 밝은 색이라 흰 글자가 묻힌다. 다크는 투명도로만 누른 느낌을 준다.
+            const band = pressed && !dark ? colors.primaryPressed : colors.band;
+            // 알약은 줄지 않아 글자가 크면 권 이름 칸이 눌리므로 글자 아래로 내린다.
+            const stacked = fontScale >= 1.5;
+            const pill = (
+              <View style={[styles.bandChip, stacked && styles.bandChipBelow, { backgroundColor: colors.bandChip }]}>
+                <Text style={[type.label, { color: colors.onBand }]}>{t('changeProgress')}</Text>
+              </View>
+            );
+            return (
+              <View style={[styles.band, { backgroundColor: band }, pressed && dark && styles.bandDim]}>
+                {/* 책등이 따로 초점을 받지 않게 한다. 뜻은 카드 이름과 같다. */}
+                <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <BookShelf read={progress} size={44} fill={colors.onBand} empty={colors.bandSpineEmpty} ground={band} />
+                </View>
+                <View style={styles.bandText}>
+                  <Text style={[type.overline, { color: colors.onBandMuted }]}>{t('progressOverline')}</Text>
+                  <Text style={[type.headline, { color: colors.onBand }]}>{t('bookLabel', { n: progress })}</Text>
+                  {locale === 'ko' && (
+                    <Text style={[type.sub, { color: colors.onBandMuted }]} numberOfLines={1}>
+                      {BOOKS[progress].ko}
+                    </Text>
+                  )}
+                  <Text style={[type.sub, styles.tabular, { color: colors.onBandMuted }]}>
+                    {t('openCountShort', { count: visible.length })}
+                  </Text>
+                  {stacked && pill}
+                </View>
+                {!stacked && pill}
+              </View>
+            );
+          }}
         </Pressable>
-      </View>
+      )}
 
-      <View style={[styles.search, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View
+        style={[
+          styles.search,
+          { backgroundColor: colors.panel, borderColor: focused ? colors.accent : colors.outline },
+          focused && styles.searchFocused,
+        ]}
+      >
+        <SearchGlyph color={colors.subtext} />
         <TextInput
+          ref={inputRef}
           style={[styles.searchInput, { color: colors.text }]}
           placeholder={t('searchPlaceholder')}
           placeholderTextColor={colors.faint}
           accessibilityLabel={t('searchPlaceholder')}
           value={query}
           onChangeText={setQuery}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          cursorColor={colors.accent}
+          selectionHandleColor={colors.accent}
+          // Android 는 이 색을 불투명하게 칠해 accent 를 쓰면 고른 글자가 묻힌다.
+          selectionColor={colors.newBg}
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"
@@ -117,10 +211,11 @@ export default function Index() {
         {query !== '' && (
           <Pressable
             accessibilityRole="button"
-            onPress={() => setQuery('')}
+            accessibilityLabel={t('clearSearch')}
+            onPress={clearQuery}
             style={({ pressed }) => [styles.clear, pressed && { backgroundColor: colors.pressed }]}
           >
-            <Text style={[styles.action, { color: colors.subtext }]}>{t('clearSearch')}</Text>
+            <CloseGlyph color={colors.subtext} />
           </Pressable>
         )}
       </View>
@@ -149,7 +244,7 @@ export default function Index() {
                 ]}
               >
                 <Text
-                  style={[styles.tabText, { color: selected ? colors.text : colors.subtext }, selected && styles.bold]}
+                  style={[type.label, { color: selected ? colors.accent : colors.subtext }]}
                   numberOfLines={1}
                 >
                   {t(tb.label)}
@@ -160,20 +255,25 @@ export default function Index() {
         </ScrollView>
       )}
 
-      {counts.length > 0 && (
+      {!searching && counts.length > 0 && (
         <ScrollView
           // 칩 구성이 바뀌면 다시 마운트해 스크롤을 처음으로 돌린다. 밀어 둔 위치가 남으면 줄어든 칩이 화면 밖으로 잘린다.
           key={counts.map((c) => c.race).join()}
           horizontal
           showsHorizontalScrollIndicator={false}
           accessibilityRole="radiogroup"
-          accessibilityLabel={t('raceFilter')}
+          accessibilityLabel={t(tab === 0 ? 'raceFilter' : TABS[tab].label)}
           style={styles.chips}
           contentContainerStyle={styles.chipsContent}
         >
-          {[{ race: null, count: found.length }, ...counts].map((c) => {
+          {[{ race: null, count: null }, ...counts].map((c) => {
             const selected = c.race === chosen;
-            const label = c.race === null ? t('chipAll') : `${RACE_NAMES.get(c.race)?.[locale] ?? c.race} ${c.count}`;
+            const label =
+              c.race === null
+                ? t('chipAll')
+                : c.race === NEW_CHIP
+                  ? t('chipNew')
+                  : (RACE_NAMES.get(c.race)?.[locale] ?? c.race);
             return (
               <Pressable
                 key={c.race ?? 'all'}
@@ -187,16 +287,18 @@ export default function Index() {
                     style={[
                       styles.chip,
                       {
-                        borderColor: selected ? colors.accent : colors.rule,
-                        backgroundColor: selected ? colors.newBg : pressed ? colors.pressed : colors.panel,
+                        borderColor: selected ? colors.primary : colors.outline,
+                        backgroundColor: selected ? colors.primary : pressed ? colors.pressed : colors.panel,
                       },
                     ]}
                   >
-                    <Text
-                      style={[styles.tabText, { color: selected ? colors.text : colors.subtext }, selected && styles.bold]}
-                      numberOfLines={1}
-                    >
+                    <Text style={[type.label, { color: selected ? colors.onPrimary : colors.text }]} numberOfLines={1}>
                       {label}
+                      {c.count !== null && (
+                        <Text style={[styles.tabular, { color: selected ? colors.onPrimary : colors.subtext }]}>
+                          {` ${c.count}`}
+                        </Text>
+                      )}
                     </Text>
                   </View>
                 )}
@@ -207,23 +309,35 @@ export default function Index() {
       )}
 
       <FlatList
+        ref={listRef}
         data={items}
         keyExtractor={(e) => e.id}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         // edge-to-edge 라 내비게이션 바 높이를 더하지 않으면 마지막 행이 바에 가려진다.
-        contentContainerStyle={[styles.list, { paddingBottom: 32 + insets.bottom }]}
+        contentContainerStyle={[styles.list, { paddingBottom: space.xxl + insets.bottom }]}
         ItemSeparatorComponent={() => (
-          <View style={[styles.separator, { backgroundColor: colors.panel }]}>
+          <View style={[styles.side, styles.separator, { backgroundColor: colors.panel, borderColor: colors.border }]}>
             <View style={[styles.rule, { backgroundColor: colors.rule }]} />
           </View>
         )}
         ListEmptyComponent={
-          <View style={[styles.empty, { backgroundColor: colors.panel }]}>
-            <Text style={[styles.emptyText, { color: colors.subtext }]}>
-              {searching ? t('noMatches', { n: progress }) : t('noResults')}
-            </Text>
-          </View>
+          <Card style={styles.empty}>
+            {noMatches ? (
+              <>
+                <Text style={[type.heading, { color: colors.text }]}>{noMatches}</Text>
+                <Text style={[type.sub, { color: colors.subtext }]}>{t('noMatchesHint')}</Text>
+                <Button
+                  variant="tonal"
+                  title={t('clearSearch')}
+                  onPress={clearQuery}
+                  style={styles.emptyAction}
+                />
+              </>
+            ) : (
+              <Text style={[type.body, { color: colors.subtext }]}>{t('noResults')}</Text>
+            )}
+          </Card>
         }
         renderItem={({ item, index }) => {
           const sub = [other && item.name[other], showType && t(TYPE_KEYS[item.type])].filter(Boolean).join(' · ');
@@ -232,15 +346,16 @@ export default function Index() {
               accessibilityRole="button"
               onPress={() => router.push({ pathname: '/entry/[id]', params: { id: item.id } })}
               style={({ pressed }) => [
+                styles.side,
                 styles.row,
-                { backgroundColor: pressed ? colors.pressed : colors.panel },
+                { backgroundColor: pressed ? colors.pressed : colors.panel, borderColor: colors.border },
                 index === 0 && styles.first,
                 index === items.length - 1 && styles.last,
               ]}
             >
               <View style={styles.rowText}>
-                <Text style={[styles.name, { color: colors.text }]}>{item.name[locale]}</Text>
-                {sub !== '' && <Text style={[styles.sub, { color: colors.subtext }]}>{sub}</Text>}
+                <Text style={[type.heading, { color: colors.text }]}>{item.name[locale]}</Text>
+                {sub !== '' && <Text style={[type.sub, { color: colors.subtext }]}>{sub}</Text>}
               </View>
               {isNewEntry(item, progress, newSince) && <NewBadge />}
             </Pressable>
@@ -254,154 +369,160 @@ export default function Index() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    paddingHorizontal: 16,
+    paddingHorizontal: space.lg,
   },
   textButton: {
-    minHeight: 48,
+    minHeight: TOUCH,
     justifyContent: 'center',
-    paddingHorizontal: 12,
-    marginRight: -12,
-    borderRadius: 24,
+    paddingHorizontal: space.md,
+    marginRight: -space.md,
+    borderRadius: radius.pill,
   },
-  action: {
-    fontSize: 14,
-    fontWeight: '600',
+  tabular: {
+    fontVariant: ['tabular-nums'],
   },
-  greeting: {
+  bandHit: {
+    marginTop: space.sm,
+    marginBottom: space.md,
+  },
+  band: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingTop: 12,
-    paddingBottom: 20,
+    gap: space.md,
+    padding: space.lg,
+    borderRadius: radius.xl,
   },
-  greetingText: {
+  bandDim: {
+    opacity: 0.9,
+  },
+  bandText: {
     flex: 1,
-    gap: 4,
   },
-  h1: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: '700',
+  bandChip: {
+    flexShrink: 0,
+    minHeight: 32,
+    justifyContent: 'center',
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
   },
-  change: {
-    alignItems: 'center',
-    gap: 6,
-    minWidth: 64,
-    minHeight: 48,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    marginRight: -8,
-    borderRadius: 12,
+  bandChipBelow: {
+    alignSelf: 'flex-start',
+    marginTop: space.sm,
   },
+  // 테두리와 padding 의 합을 2 로 유지해 포커스 때 테두리가 굵어져도 안쪽이 밀리지 않는다.
   search: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 24,
-    minHeight: 48,
-    paddingLeft: 16,
+    padding: 1,
+    paddingLeft: space.lg - 1,
+    borderRadius: radius.pill,
+    minHeight: TOUCH,
+  },
+  searchFocused: {
+    borderWidth: 2,
+    padding: 0,
+    paddingLeft: space.lg - 2,
   },
   searchInput: {
     flex: 1,
-    minHeight: 48,
-    fontSize: 16,
+    minHeight: TOUCH,
+    paddingHorizontal: space.sm,
+    fontSize: type.body.fontSize,
   },
   clear: {
-    minHeight: 48,
+    width: TOUCH,
+    height: TOUCH,
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 14,
-    borderRadius: 24,
+    borderRadius: radius.pill,
   },
   // ScrollView 기본값 flexShrink: 1 이면 목록에 밀려 줄어들면서 밑줄이 잘린다.
   tabs: {
     flexGrow: 0,
     flexShrink: 0,
-    marginTop: 8,
+    marginTop: space.sm,
+    // 화면 여백 안쪽이 아니라 화면 끝까지 흐르게 한다.
+    marginHorizontal: -space.lg,
     borderBottomWidth: 1,
   },
   tabsContent: {
     flexGrow: 1,
+    paddingHorizontal: space.lg,
   },
   tab: {
     flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 48,
-    paddingHorizontal: 10,
-    borderBottomWidth: 2,
-  },
-  tabText: {
-    fontSize: 14,
-  },
-  bold: {
-    fontWeight: '600',
+    minHeight: TOUCH,
+    paddingHorizontal: space.md,
+    borderBottomWidth: 3,
   },
   chips: {
     flexGrow: 0,
     flexShrink: 0,
-    marginTop: 4,
+    marginTop: space.xs,
+    marginHorizontal: -space.lg,
   },
   chipsContent: {
-    gap: 8,
+    gap: space.sm,
+    paddingHorizontal: space.lg,
   },
   // 보이는 칩은 낮게 두고 눌리는 영역만 48dp 로 둔다.
   chipHit: {
-    minWidth: 48,
-    minHeight: 48,
+    minWidth: TOUCH,
+    minHeight: TOUCH,
     justifyContent: 'center',
   },
   chip: {
-    minHeight: 34,
+    minHeight: 36,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 14,
+    paddingHorizontal: space.md,
     borderWidth: 1,
-    borderRadius: 17,
+    borderRadius: radius.pill,
   },
   list: {
-    paddingTop: 12,
+    paddingTop: space.md,
+  },
+  // 행과 구분선이 이어져 Card 와 같은 테두리 하나로 보인다. 위아래는 첫 행과 끝 행이 그린다.
+  side: {
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    minHeight: 60,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    gap: space.md,
+    minHeight: 64,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
   },
   first: {
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    borderTopWidth: 1,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
   },
   last: {
-    borderBottomLeftRadius: 16,
-    borderBottomRightRadius: 16,
+    borderBottomWidth: 1,
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
   },
   rowText: {
     flex: 1,
     gap: 2,
   },
-  name: {
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: '600',
-  },
-  sub: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
   separator: {
-    paddingLeft: 16,
+    paddingLeft: space.lg,
   },
   rule: {
     height: 1,
   },
   empty: {
-    padding: 16,
-    borderRadius: 16,
+    gap: space.sm,
+    padding: space.lg,
   },
-  emptyText: {
-    fontSize: 16,
-    lineHeight: 24,
+  emptyAction: {
+    marginTop: space.sm,
   },
 });

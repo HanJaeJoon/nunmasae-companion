@@ -6,7 +6,6 @@ export const FALLBACK_LOCALE: AppLocale = 'en';
 
 type Strings = {
   appName: string;
-  greeting: string;
   openCount: string;
   openCountShort: string;
   bookOf: string;
@@ -73,7 +72,6 @@ type Strings = {
 export const translations: Record<AppLocale, Strings> = {
   en: {
     appName: 'Nunmasae Companion',
-    greeting: 'Read through Book %{n}.',
     openCount: '%{count} entries open so far.',
     openCountShort: '%{count} entries open',
     bookOf: 'Book %{n} of %{total}',
@@ -141,7 +139,6 @@ export const translations: Record<AppLocale, Strings> = {
   },
   ko: {
     appName: '눈마새 길잡이',
-    greeting: '%{n}권까지 읽었습니다.',
     openCount: '지금까지 %{count}개 항목이 열려 있습니다.',
     openCountShort: '항목 %{count}개 열림',
     bookOf: '전체 %{total}권 중 %{n}권',

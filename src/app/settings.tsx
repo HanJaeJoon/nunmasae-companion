@@ -1,15 +1,17 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookShelf } from '@/components/BookShelf';
+import { Card } from '@/components/Card';
 import { Chevron, HeaderBar } from '@/components/HeaderBar';
 import { BRANDING } from '@/lib/branding';
 import { useAppColors } from '@/lib/colors';
 import type { Locale } from '@/lib/entries';
 import { useSettings } from '@/lib/settings';
+import { radius, space, TOUCH, type } from '@/lib/tokens';
 
 // 언어 이름은 번역하지 않는다. 각 언어 사용자가 자기 언어로 알아봐야 한다.
 const LANGUAGES: { locale: Locale; label: string }[] = [
@@ -21,36 +23,55 @@ export default function SettingsScreen() {
   const { progress, locale, setLocale, t } = useSettings();
   const colors = useAppColors();
   const insets = useSafeAreaInsets();
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   // fit 이면 패널이 내용 폭만큼만 차지한다 (언어 세그먼트는 패널 자체가 트랙이다).
   const section = (title: string, description: string, children: ReactNode, fit = false) => (
     <View style={styles.section}>
       <View style={styles.label}>
-        <Text accessibilityRole="header" aria-level={2} style={[styles.sectionTitle, { color: colors.text }]}>
+        <Text accessibilityRole="header" aria-level={2} style={[type.heading, { color: colors.text }]}>
           {title}
         </Text>
-        <Text style={[styles.description, { color: colors.subtext }]}>{description}</Text>
+        <Text style={[type.sub, { color: colors.subtext }]}>{description}</Text>
       </View>
-      <View style={[styles.panel, fit && styles.fit, { backgroundColor: colors.panel }]}>{children}</View>
+      <Card style={fit && styles.fit}>{children}</Card>
     </View>
   );
 
   // detail 은 메일 앱이 없는 기기에서도 주소를 볼 수 있게 행 안에 같이 보여 준다.
   const linkRows = (items: { label: string; url: string; detail?: string }[]) =>
     items.map((l, i) => (
-      <Pressable
-        key={l.url}
-        accessibilityRole="link"
-        onPress={() => Linking.openURL(l.url).catch(() => {})}
-        style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.pressed }]}
-      >
-        {i > 0 && <View style={[styles.rule, { backgroundColor: colors.rule }]} />}
-        <Text style={[styles.rowText, { color: colors.text }]}>
-          {l.label}
-          {l.detail && <Text style={[styles.description, { color: colors.subtext }]}>{'\n' + l.detail}</Text>}
-        </Text>
-        <Chevron color={colors.subtext} />
-      </Pressable>
+      <View key={l.url}>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() =>
+            Linking.openURL(l.url).then(
+              () => setFailedUrl(null),
+              () => setFailedUrl(l.url)
+            )
+          }
+          style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.pressed }]}
+        >
+          {i > 0 && <View style={[styles.rule, { backgroundColor: colors.rule }]} />}
+          <View style={styles.rowText}>
+            <Text style={[type.body, { color: colors.text }]}>{l.label}</Text>
+            {l.detail && <Text style={[type.sub, { color: colors.subtext }]}>{l.detail}</Text>}
+          </View>
+          <Chevron color={colors.subtext} />
+        </Pressable>
+        {/* 실패 전에도 남겨 둬야 새로 들어온 안내를 TalkBack이 변화로 읽는다. */}
+        <View accessibilityLiveRegion="polite" collapsable={false}>
+          {failedUrl === l.url && (
+            <View style={styles.failed}>
+              <Text style={[type.sub, { color: colors.text }]}>{t('linkFailed')}</Text>
+              {/* 행 안의 주소는 길게 눌러도 손을 떼면 링크가 다시 열리므로, 복사할 주소를 Pressable 밖에 둔다. */}
+              <Text selectable style={[type.sub, { color: colors.text }]}>
+                {l.detail ?? l.url}
+              </Text>
+            </View>
+          )}
+        </View>
+      </View>
     ));
 
   const subject = encodeURIComponent(t('reportSubject'));
@@ -72,7 +93,7 @@ export default function SettingsScreen() {
   return (
     <ScrollView
       style={{ backgroundColor: colors.background }}
-      contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
+      contentContainerStyle={[styles.content, { paddingBottom: space.xxl + insets.bottom }]}
     >
       <HeaderBar />
       <Text accessibilityRole="header" style={[styles.h1, { color: colors.text }]}>
@@ -85,12 +106,15 @@ export default function SettingsScreen() {
           t('progressSubtitle'),
           <Pressable
             accessibilityRole="button"
-            accessibilityHint={t('changeProgress')}
             onPress={() => router.push('/progress')}
             style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.pressed }]}
           >
-            <BookShelf read={progress} size={20} ground={colors.panel} />
-            <Text style={[styles.rowText, { color: colors.text }]}>{t('readThrough', { n: progress })}</Text>
+            {/* 행 글자와 같은 정보라 따로 멈추지 않게 숨긴다. */}
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <BookShelf read={progress} size={20} ground={colors.panel} />
+            </View>
+            <Text style={[type.body, styles.rowText, { color: colors.text }]}>{t('readThrough', { n: progress })}</Text>
+            <Text style={[type.label, { color: colors.accent }]}>{t('changeProgress')}</Text>
             <Chevron color={colors.subtext} />
           </Pressable>
         )}
@@ -98,7 +122,7 @@ export default function SettingsScreen() {
       {section(
         t('language'),
         t('languageHint'),
-        <View accessibilityRole="radiogroup" style={styles.segments}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={t('language')} style={styles.segments}>
           {LANGUAGES.map((l) => {
             const selected = l.locale === locale;
             return (
@@ -109,11 +133,15 @@ export default function SettingsScreen() {
                 onPress={() => setLocale(l.locale)}
                 style={({ pressed }) => [
                   styles.segment,
-                  selected && { backgroundColor: colors.segment },
+                  selected && { backgroundColor: colors.primary },
                   pressed && !selected && { backgroundColor: colors.pressed },
                 ]}
               >
-                <Text style={[styles.segmentText, { color: colors.text }, selected && styles.bold]}>{l.label}</Text>
+                <Text
+                  style={[type.body, { color: colors.text }, selected && [styles.bold, { color: colors.onPrimary }]]}
+                >
+                  {l.label}
+                </Text>
               </Pressable>
             );
           })}
@@ -125,7 +153,7 @@ export default function SettingsScreen() {
 
       {section(t('about'), t('disclaimer'), linkRows(links))}
 
-      <Text style={[styles.description, { color: colors.subtext }]}>
+      <Text style={[type.sub, { color: colors.subtext }]}>
         {t('version', { v: Constants.expoConfig?.version ?? '-' })}
       </Text>
     </ScrollView>
@@ -134,74 +162,58 @@ export default function SettingsScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    paddingHorizontal: 16,
-    gap: 28,
+    paddingHorizontal: space.lg,
+    gap: space.xl,
   },
   h1: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: '700',
-    marginTop: -12,
-    marginBottom: -8,
+    ...type.title,
+    // 뒤로 버튼과 첫 구획에는 구획 사이보다 가깝게 붙인다.
+    marginVertical: -space.sm,
   },
   section: {
-    gap: 12,
+    gap: space.md,
   },
   label: {
-    gap: 2,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: '500',
-  },
-  description: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  panel: {
-    borderRadius: 16,
-    overflow: 'hidden',
+    gap: space.xs,
   },
   fit: {
     alignSelf: 'flex-start',
-    borderRadius: 28,
+    borderRadius: radius.pill,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: space.md,
     minHeight: 56,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
   },
   rule: {
     position: 'absolute',
     top: 0,
-    left: 16,
+    left: space.lg,
     right: 0,
     height: 1,
   },
   rowText: {
     flex: 1,
-    fontSize: 16,
-    lineHeight: 24,
+  },
+  failed: {
+    paddingHorizontal: space.lg,
+    paddingBottom: space.md,
   },
   segments: {
     flexDirection: 'row',
-    padding: 4,
-    gap: 2,
+    padding: space.xs,
+    gap: space.xs,
   },
   segment: {
-    minHeight: 48,
+    minHeight: TOUCH,
     justifyContent: 'center',
-    paddingHorizontal: 20,
-    borderRadius: 24,
-  },
-  segmentText: {
-    fontSize: 16,
+    paddingHorizontal: space.xl,
+    borderRadius: radius.pill,
   },
   bold: {
-    fontWeight: '600',
+    fontWeight: type.label.fontWeight,
   },
 });

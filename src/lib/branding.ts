@@ -77,7 +77,6 @@ export const SURFACES = {
     primary: '#2F6F6A',
     onPrimary: '#ffffff',
     primaryPressed: '#275d59',
-    segment: '#e6f1ee',
   },
   dark: {
     panel: '#1a1f1e',
@@ -100,7 +99,6 @@ export const SURFACES = {
     primary: '#7DBDB5',
     onPrimary: '#0d2422',
     primaryPressed: '#6aa9a1',
-    segment: '#303a38',
   },
 } as const;
 
