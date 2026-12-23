@@ -8,6 +8,7 @@ type Strings = {
   appName: string;
   greeting: string;
   openCount: string;
+  openCountShort: string;
   bookOf: string;
   clearSearch: string;
   languageHint: string;
@@ -53,6 +54,20 @@ type Strings = {
   typeGod: string;
   typePlace: string;
   typeTerm: string;
+  progressOverline: string;
+  chipNew: string;
+  noMatchesHint: string;
+  chooseBook: string;
+  startWith: string;
+  keepProgress: string;
+  applyProgress: string;
+  progressHintOpen: string;
+  progressHintRaise: string;
+  progressHintLower: string;
+  tapToReveal: string;
+  majorTwist: string;
+  backToList: string;
+  linkFailed: string;
 };
 
 export const translations: Record<AppLocale, Strings> = {
@@ -60,8 +75,9 @@ export const translations: Record<AppLocale, Strings> = {
     appName: 'Nunmasae Companion',
     greeting: 'Read through Book %{n}.',
     openCount: '%{count} entries open so far.',
+    openCountShort: '%{count} entries open',
     bookOf: 'Book %{n} of %{total}',
-    clearSearch: 'Clear',
+    clearSearch: 'Clear search',
     languageHint: 'Screen text and entry names.',
     version: 'Version %{v}',
     progressTitle: 'How far have you read?',
@@ -108,13 +124,28 @@ export const translations: Record<AppLocale, Strings> = {
     typeGod: 'God',
     typePlace: 'Place',
     typeTerm: 'Term',
+    progressOverline: 'Reading progress',
+    chipNew: 'New',
+    noMatchesHint: 'Names from later books stay hidden. Check the spelling, or search the Korean name.',
+    chooseBook: 'Choose a book',
+    startWith: 'Start with Book %{n}',
+    keepProgress: 'Keep Book %{n}',
+    applyProgress: 'Show through Book %{n}',
+    progressHintOpen: 'Everything up to the end of Book %{n} opens. You can change this anytime.',
+    progressHintRaise: 'Entries and facts up to the end of Book %{n} will open, marked New.',
+    progressHintLower: 'Everything after Book %{n} will be hidden again.',
+    tapToReveal: 'Tap to reveal',
+    majorTwist: 'Major twist',
+    backToList: 'Back to the list',
+    linkFailed: 'Could not open this. Long-press the address to copy it.',
   },
   ko: {
     appName: '눈마새 길잡이',
     greeting: '%{n}권까지 읽었습니다.',
     openCount: '지금까지 %{count}개 항목이 열려 있습니다.',
+    openCountShort: '항목 %{count}개 열림',
     bookOf: '전체 %{total}권 중 %{n}권',
-    clearSearch: '지우기',
+    clearSearch: '검색어 지우기',
     languageHint: '화면 문구와 항목 이름에 적용됩니다.',
     version: '버전 %{v}',
     progressTitle: '어디까지 읽었나요?',
@@ -160,5 +191,19 @@ export const translations: Record<AppLocale, Strings> = {
     typeGod: '신',
     typePlace: '장소',
     typeTerm: '용어',
+    progressOverline: '읽은 지점',
+    chipNew: '새로 나옴',
+    noMatchesHint: '뒤 권에 나오는 이름은 보이지 않습니다. 철자를 확인하거나 초성으로 찾아보세요.',
+    chooseBook: '권을 골라 주세요',
+    startWith: '%{n}권으로 시작',
+    keepProgress: '%{n}권 그대로 두기',
+    applyProgress: '%{n}권까지 보기',
+    progressHintOpen: '%{n}권 끝까지의 내용이 열립니다. 언제든 바꿀 수 있습니다.',
+    progressHintRaise: '%{n}권 끝까지의 항목과 사실이 열리고 새로 나옴으로 표시됩니다.',
+    progressHintLower: '%{n}권 뒤의 내용은 다시 가려집니다.',
+    tapToReveal: '눌러서 보기',
+    majorTwist: '주요 반전',
+    backToList: '목록으로',
+    linkFailed: '열 수 없습니다. 주소를 길게 눌러 복사해 주세요.',
   },
 };

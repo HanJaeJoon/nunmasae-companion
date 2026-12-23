@@ -1,185 +1,226 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookShelf } from '@/components/BookShelf';
 import { BrandRow } from '@/components/BrandRow';
+import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
+import { CheckGlyph } from '@/components/Glyphs';
 import { HeaderBar } from '@/components/HeaderBar';
 import { useAppColors } from '@/lib/colors';
-import { BOOK_NUMBERS, BOOKS, secondaryLocale, type Progress } from '@/lib/entries';
+import { BOOK_NUMBERS, BOOKS, progressChange, secondaryLocale, type Progress } from '@/lib/entries';
 import { useSettings } from '@/lib/settings';
+import { radius, space, type } from '@/lib/tokens';
+
+// 고른 권이 지금 진행과 어떻게 다른지에 따른 하단 버튼과 안내 문구의 번역 키.
+const FOOTER: Record<ReturnType<typeof progressChange>, { button: string; hint?: string }> = {
+  none: { button: 'chooseBook' },
+  first: { button: 'startWith', hint: 'progressHintOpen' },
+  same: { button: 'keepProgress' },
+  raise: { button: 'applyProgress', hint: 'progressHintRaise' },
+  lower: { button: 'applyProgress', hint: 'progressHintLower' },
+};
 
 export default function ProgressScreen() {
   const { hydrated, progress, locale, setProgress, t } = useSettings();
   const colors = useAppColors();
   const insets = useSafeAreaInsets();
-  // 누르는 동안 위 책등이 그 권까지 채워져 고르기 전에 미리 보인다.
-  const [pressing, setPressing] = useState<Progress | null>(null);
+  const { width, fontScale } = useWindowDimensions();
+  const [picked, setPicked] = useState<Progress | null>(null);
+  // 적용하면 progress가 먼저 바뀌므로, 화면이 닫히는 동안 문구와 머리가 바뀌지 않게 직전 값을 붙잡는다.
+  const [applied, setApplied] = useState<{ from: Progress | null } | null>(null);
 
   if (!hydrated) return null;
 
-  // 첫 실행에는 뒤로 갈 곳이 없으므로 앱 소개를 함께 보인다. 진행 변경은 간결하게.
-  const changing = progress !== null && router.canGoBack();
-  const showEnglish = secondaryLocale(locale) !== null;
+  const from = applied ? applied.from : progress;
+  const selected = picked ?? from;
+  const change = progressChange(from, selected);
+  const footer = FOOTER[change];
+  const hint = footer.hint && t(footer.hint, { n: selected });
 
-  const choose = (n: Progress) => {
-    setProgress(n);
+  // 첫 실행에는 뒤로 갈 곳이 없으므로 앱 소개를 함께 보인다. 진행 변경은 간결하게.
+  const changing = from !== null && router.canGoBack();
+  const showEnglish = secondaryLocale(locale) !== null;
+  // 380dp보다 좁으면 행의 책등까지 둘 때 영문 줄이 두 줄로 꺾일 수 있다. 고른 권은 제목 옆 책등이 보여 준다.
+  const showRowShelf = width >= 380;
+  // 글자를 크게 키우면 안내까지 고정한 하단 영역이 화면을 채워 라디오 행이 1~2개만 보인다.
+  const pinHint = fontScale < 1.5;
+  const hintRegion = (
+    // 안내가 없을 때도 남겨 둬야 새로 들어온 문구를 TalkBack이 변화로 읽는다.
+    <View accessibilityLiveRegion="polite" collapsable={false}>
+      {hint && <Text style={[styles.hint, { color: colors.subtext }]}>{hint}</Text>}
+    </View>
+  );
+
+  const apply = () => {
+    if (selected === null || applied) return;
+    setApplied({ from });
+    if (change !== 'same') setProgress(selected);
     // 첫 실행은 index 가 Redirect 로 이 화면을 띄워 뒤로 갈 곳이 없다.
     if (router.canGoBack()) router.back();
     else router.replace('/');
   };
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
-    >
-      {changing ? (
-        <HeaderBar />
-      ) : (
-        <View style={styles.intro}>
-          <BrandRow />
-          <Text style={[styles.body, { color: colors.text }]}>{t('appTagline')}</Text>
-        </View>
-      )}
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <ScrollView contentContainerStyle={styles.content}>
+        {changing ? (
+          <HeaderBar />
+        ) : (
+          <View style={[styles.intro, { backgroundColor: colors.band }]}>
+            <BrandRow color={colors.onBand} />
+            <Text style={[type.body, { color: colors.onBand }]}>{t('appTagline')}</Text>
+          </View>
+        )}
 
-      <View style={styles.head}>
-        <View style={styles.headText}>
-          <Text accessibilityRole="header" style={[styles.h1, { color: colors.text }]}>
-            {t('progressTitle')}
-          </Text>
-          <Text style={[styles.body, { color: colors.subtext }]}>{t('progressSubtitle')}</Text>
+        <View style={styles.head}>
+          <View style={styles.headText}>
+            <Text accessibilityRole="header" style={[type.title, { color: colors.text }]}>
+              {t('progressTitle')}
+            </Text>
+            <Text style={[type.body, { color: colors.subtext }]}>{t('progressSubtitle')}</Text>
+          </View>
+          <BookShelf read={selected ?? 0} size={32} />
         </View>
-        <BookShelf read={pressing ?? progress ?? 0} size={32} />
-      </View>
 
-      <View accessibilityRole="radiogroup" style={[styles.panel, { backgroundColor: colors.panel }]}>
-        {BOOK_NUMBERS.map((n, i) => {
-          const selected = n === progress;
-          return (
-            <View key={n}>
-              {i > 0 && <View style={[styles.rule, { backgroundColor: colors.rule }]} />}
-              <Pressable
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                onPress={() => choose(n)}
-                onPressIn={() => setPressing(n)}
-                onPressOut={() => setPressing(null)}
-                style={({ pressed }) => [
-                  styles.row,
-                  (pressed || selected) && { backgroundColor: selected ? colors.newBg : colors.pressed },
-                ]}
-              >
-                <BookShelf
-                  read={n}
-                  size={18}
-                  fill={selected ? colors.accent : colors.spineRead}
-                  ground={selected ? colors.newBg : colors.panel}
-                />
-                <View style={styles.rowText}>
-                  <Text style={[styles.book, { color: colors.text }]}>
-                    {t('bookLabel', { n })}
-                    {!showEnglish && <Text style={styles.regular}>{'  ' + BOOKS[n].ko}</Text>}
-                  </Text>
-                  {showEnglish && (
-                    <>
-                      <Text style={[styles.edition, { color: colors.text }]}>{BOOKS[n].ko}</Text>
-                      <Text
-                        style={[
-                          styles.edition,
-                          // 라이트에서 subtext 는 newBg 위에서 대비가 4.5:1 에 못 미친다.
-                          { color: BOOKS[n].en ? colors.text : selected ? colors.newInk : colors.subtext },
-                        ]}
-                      >
-                        {BOOKS[n].en ?? t('englishNotYet')}
-                      </Text>
-                    </>
+        <Card>
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('progressTitle')}>
+            {BOOK_NUMBERS.map((n, i) => {
+              const checked = n === selected;
+              return (
+                <Pressable
+                  key={n}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked }}
+                  onPress={() => setPicked(n)}
+                  style={({ pressed }) => [
+                    styles.row,
+                    (pressed || checked) && { backgroundColor: checked ? colors.tint : colors.pressed },
+                  ]}
+                >
+                  {/* 선택 행의 경계는 tint가 구분한다. 들여쓴 구분선을 겹치면 왼쪽 끝에 틈이 보인다. */}
+                  {i > 0 && !checked && BOOK_NUMBERS[i - 1] !== selected && (
+                    <View style={[styles.rule, { backgroundColor: colors.rule }]} />
                   )}
-                </View>
-                {/* 배경 색조만으로는 구분이 약해 모양으로도 선택을 알린다. */}
-                {selected && <View style={[styles.check, { borderColor: colors.accent }]} />}
-              </Pressable>
-            </View>
-          );
-        })}
-      </View>
+                  {showRowShelf && (
+                    // 행 글자와 같은 정보라 라디오 사이에 따로 멈추지 않게 숨긴다.
+                    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                      <BookShelf
+                        read={n}
+                        size={20}
+                        fill={checked ? colors.accent : colors.spineRead}
+                        ground={checked ? colors.tint : colors.panel}
+                      />
+                    </View>
+                  )}
+                  <View style={styles.rowText}>
+                    <Text style={[type.heading, { color: colors.text }]}>
+                      {t('bookLabel', { n })}
+                      {!showEnglish && <Text style={styles.regular}>{'  ' + BOOKS[n].ko}</Text>}
+                    </Text>
+                    {showEnglish && (
+                      <>
+                        <Text style={[type.sub, { color: colors.text }]}>{BOOKS[n].ko}</Text>
+                        <Text style={[type.sub, { color: BOOKS[n].en ? colors.text : colors.subtext }]}>
+                          {BOOKS[n].en ?? t('englishNotYet')}
+                        </Text>
+                      </>
+                    )}
+                  </View>
+                  {/* 배경 색조만으로는 구분이 약해 모양으로도 선택을 알린다. */}
+                  <View
+                    style={[
+                      styles.radio,
+                      checked ? { backgroundColor: colors.primary } : { borderWidth: 2, borderColor: colors.outline },
+                    ]}
+                  >
+                    {checked && <CheckGlyph color={colors.onPrimary} />}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Card>
 
-      {!changing && <Text style={[styles.note, { color: colors.subtext }]}>{t('disclaimer')}</Text>}
-    </ScrollView>
+        {!changing && <Text style={[type.sub, { color: colors.subtext }]}>{t('disclaimer')}</Text>}
+        {!pinHint && hintRegion}
+      </ScrollView>
+
+      <View style={[styles.footer, { borderTopColor: colors.rule, paddingBottom: insets.bottom + space.md }]}>
+        {pinHint && hintRegion}
+        <Button
+          title={t(footer.button, { n: selected })}
+          variant={change === 'same' ? 'tonal' : 'primary'}
+          disabled={change === 'none'}
+          onPress={apply}
+        />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
   content: {
-    paddingHorizontal: 16,
-    gap: 24,
+    paddingHorizontal: space.lg,
+    paddingBottom: space.xl,
+    gap: space.lg,
   },
   intro: {
-    gap: 4,
+    marginVertical: space.sm,
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
+    paddingBottom: space.lg,
+    borderRadius: radius.xl,
   },
   head: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: 16,
-    paddingTop: 8,
+    gap: space.lg,
   },
   headText: {
     flex: 1,
-    gap: 6,
-  },
-  h1: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: '700',
-  },
-  body: {
-    fontSize: 16,
-    lineHeight: 24,
-  },
-  panel: {
-    borderRadius: 16,
-    overflow: 'hidden',
-  },
-  rule: {
-    height: 1,
-    marginLeft: 61,
+    gap: space.xs,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
-    minHeight: 64,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    gap: space.md,
+    minHeight: 72,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+  },
+  rule: {
+    position: 'absolute',
+    top: 0,
+    left: space.lg,
+    right: 0,
+    height: 1,
   },
   rowText: {
     flex: 1,
-    gap: 2,
-  },
-  book: {
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: '600',
   },
   regular: {
-    fontWeight: '400',
+    fontWeight: type.body.fontWeight,
   },
-  edition: {
-    fontSize: 14,
-    lineHeight: 20,
+  radio: {
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
   },
-  // 오른쪽과 아래 테두리만 보여 획의 중심이 박스 중심보다 낮으므로 그만큼 올린다.
-  check: {
-    width: 7,
-    height: 13,
-    marginRight: 6,
-    borderRightWidth: 2,
-    borderBottomWidth: 2,
-    transform: [{ translateY: -2 }, { rotate: '45deg' }],
+  footer: {
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
+    borderTopWidth: 1,
   },
-  note: {
-    fontSize: 14,
-    lineHeight: 20,
+  hint: {
+    ...type.sub,
+    paddingBottom: space.md,
   },
 });
