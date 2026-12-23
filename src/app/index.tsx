@@ -25,6 +25,7 @@ import { TYPE_KEYS } from '@/components/TypeLabel';
 import { useAppColors } from '@/lib/colors';
 import {
   activeRace,
+  BOOK_NUMBERS,
   BOOKS,
   chipCounts,
   ENTRIES,
@@ -34,8 +35,8 @@ import {
   NEW_CHIP,
   searchEntries,
   secondaryLocale,
-  visibleEntries,
   showsType,
+  visibleEntries,
   type Entry,
   type EntryType,
 } from '@/lib/entries';
@@ -324,7 +325,10 @@ export default function Index() {
             {noMatches ? (
               <>
                 <Text style={[type.heading, { color: colors.text }]}>{noMatches}</Text>
-                <Text style={[type.sub, { color: colors.subtext }]}>{t('noMatchesHint')}</Text>
+                {/* 마지막 권이면 숨긴 뒤 권이 없다. */}
+                <Text style={[type.sub, { color: colors.subtext }]}>
+                  {t(progress === BOOK_NUMBERS.at(-1) ? 'noMatchesHintLast' : 'noMatchesHint')}
+                </Text>
                 <Button
                   variant="tonal"
                   title={t('clearSearch')}

@@ -253,7 +253,7 @@ export default function EntryScreen() {
         // 없는 항목과 진행 너머 항목이 같은 분기를 쓴다. 모양이 갈리면 항목이 있다는 사실이 샌다.
         <Card style={styles.notFound}>
           <Text accessibilityRole="header" style={[type.heading, { color: colors.text }]}>
-            {t('notFound')}
+            {t('notFound', { n: progress })}
           </Text>
           <Button variant="tonal" title={t('backToList')} onPress={backToList} />
         </Card>

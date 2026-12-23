@@ -56,6 +56,7 @@ type Strings = {
   progressOverline: string;
   chipNew: string;
   noMatchesHint: string;
+  noMatchesHintLast: string;
   chooseBook: string;
   startWith: string;
   keepProgress: string;
@@ -79,7 +80,7 @@ export const translations: Record<AppLocale, Strings> = {
     languageHint: 'Screen text and entry names.',
     version: 'Version %{v}',
     progressTitle: 'How far have you read?',
-    progressSubtitle: 'Only what has appeared up to that point will be shown.',
+    progressSubtitle: 'Nothing past that point is shown.',
     bookLabel: 'Book %{n}',
     englishNotYet: 'English edition not yet published',
     readThrough: 'Read through Book %{n}',
@@ -109,7 +110,7 @@ export const translations: Record<AppLocale, Strings> = {
     reportSubject: 'Mistake: ',
     reportBody:
       'Entry name:\nRead-through setting when you saw it (Book): %{n}\nWhat is wrong:\nWhat is right (as far as you know):\n',
-    notFound: 'This entry is not available.',
+    notFound: 'No such entry up to Book %{n}.',
     newBadge: 'New',
     majorBadge: 'Major',
     mentionedIn: 'Mentioned in',
@@ -125,6 +126,7 @@ export const translations: Record<AppLocale, Strings> = {
     progressOverline: 'Reading progress',
     chipNew: 'New',
     noMatchesHint: 'Names from later books stay hidden. Check the spelling, or search the Korean name.',
+    noMatchesHintLast: 'Check the spelling, or search the Korean name.',
     chooseBook: 'Choose a book',
     startWith: 'Start with Book %{n}',
     keepProgress: 'Keep Book %{n}',
@@ -175,7 +177,7 @@ export const translations: Record<AppLocale, Strings> = {
     reportEmail: '메일로 알리기',
     reportSubject: '틀린 정보: ',
     reportBody: '항목 이름:\n본 화면의 읽은 지점(권): %{n}\n틀린 내용:\n맞는 내용(아는 만큼):\n',
-    notFound: '볼 수 없는 항목입니다.',
+    notFound: '%{n}권까지 나온 항목이 아닙니다.',
     newBadge: '새로 나옴',
     majorBadge: '주요',
     mentionedIn: '언급된 곳',
@@ -191,6 +193,7 @@ export const translations: Record<AppLocale, Strings> = {
     progressOverline: '읽은 지점',
     chipNew: '새로 나옴',
     noMatchesHint: '뒤 권에 나오는 이름은 보이지 않습니다. 철자를 확인하거나 초성으로 찾아보세요.',
+    noMatchesHintLast: '철자를 확인하거나 초성으로 찾아보세요.',
     chooseBook: '권을 골라 주세요',
     startWith: '%{n}권으로 시작',
     keepProgress: '%{n}권 그대로 두기',
