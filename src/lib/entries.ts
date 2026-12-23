@@ -120,6 +120,44 @@ export function filterByRace(entries: readonly Entry[], race: string | null): En
   return race === null ? [...entries] : entries.filter((e) => e.race === race);
 }
 
+/** 종족 칩 자리에 함께 놓이는 "새로 나옴" 필터의 값. 종족 id와 겹치지 않는다. */
+export const NEW_CHIP = 'new';
+
+/**
+ * 칩 목록. new인 항목이 있으면 맨 앞에 NEW_CHIP, 이어서 종족별 수(raceCounts). withRaces가 false면 종족 칩은 뺀다.
+ * 0인 칩은 없다. entries는 진행까지 보이는 항목(visibleEntries)이어야 한다.
+ */
+export function chipCounts(
+  entries: readonly Entry[],
+  progress: number,
+  newSince: number | undefined,
+  withRaces: boolean,
+): { race: string; count: number }[] {
+  const count = filterByChip(entries, NEW_CHIP, progress, newSince).length;
+  return [...(count > 0 ? [{ race: NEW_CHIP, count }] : []), ...(withRaces ? raceCounts(entries) : [])];
+}
+
+/** 칩 필터. null이면 전체, NEW_CHIP이면 new인 항목만, 그 밖에는 종족(filterByRace). */
+export function filterByChip(
+  entries: readonly Entry[],
+  chip: string | null,
+  progress: number,
+  newSince: number | undefined,
+): Entry[] {
+  return chip === NEW_CHIP ? entries.filter((e) => isNewEntry(e, progress, newSince)) : filterByRace(entries, chip);
+}
+
+/** 진행 선택 화면에서 고른 권이 지금 진행에 비해 무엇인지. 버튼 문구와 안내를 정한다. */
+export function progressChange(
+  from: Progress | null,
+  to: Progress | null,
+): 'none' | 'first' | 'same' | 'raise' | 'lower' {
+  if (to === null) return 'none';
+  if (from === null) return 'first';
+  if (from === to) return 'same';
+  return to > from ? 'raise' : 'lower';
+}
+
 /**
  * 진행을 바꿀 때 저장할 newSince. 올리면 직전 진행값, 낮추거나 첫 선택이면 새 진행값(표시 없음).
  * 같은 값을 다시 고르면 진행 변경이 아니므로 기존 newSince 를 유지한다.

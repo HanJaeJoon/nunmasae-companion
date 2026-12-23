@@ -1,7 +1,9 @@
 import {
   activeRace,
+  chipCounts,
   factSegments,
   ENTRIES,
+  filterByChip,
   filterByRace,
   firstAt,
   groupFactsByAt,
@@ -10,7 +12,10 @@ import {
   isNewFact,
   literalFirst,
   mentionedIn,
+  NEW_CHIP,
   nextNewSince,
+  progressChange,
+  RACE_CHIPS,
   raceCounts,
   searchEntries,
   secondaryLocale,
@@ -220,6 +225,54 @@ describe('new 표시', () => {
     expect(e.facts.some((f) => isNewFact(f, 2, 2))).toBe(false);
     expect(isNewEntry(e, 2, undefined)).toBe(false);
     expect(e.facts.some((f) => isNewFact(f, 2, undefined))).toBe(false);
+  });
+});
+
+describe('new 칩', () => {
+  const list: Entry[] = [
+    { ...entry('old', [1]), race: 'human' },
+    { ...entry('grown', [1, 2]), race: 'human' },
+    { ...entry('fresh', [2]), race: 'nhaga' },
+    entry('raceless', [2]),
+  ];
+  const races = [
+    { race: 'human', count: 2 },
+    { race: 'nhaga', count: 1 },
+  ];
+
+  it('new 인 항목이 있으면 new 칩을 종족 칩보다 앞에 둔다', () => {
+    expect(chipCounts(list, 2, 1, true)).toEqual([{ race: NEW_CHIP, count: 3 }, ...races]);
+  });
+
+  it('new 가 0 이면 new 칩이 없다', () => {
+    expect(chipCounts(list, 2, 2, true)).toEqual(races);
+    expect(chipCounts(list, 2, undefined, false)).toEqual([]);
+  });
+
+  it('withRaces 가 false 면 종족 칩을 뺀다', () => {
+    expect(chipCounts(list, 2, 1, false)).toEqual([{ race: NEW_CHIP, count: 3 }]);
+  });
+
+  it('칩에 맞는 항목만 남기고, null 이면 전체다', () => {
+    const ids = (chip: string | null) => filterByChip(list, chip, 2, 1).map((e) => e.id);
+    expect(ids(NEW_CHIP)).toEqual(['grown', 'fresh', 'raceless']);
+    expect(ids('human')).toEqual(['old', 'grown']);
+    expect(ids(null)).toEqual(list.map((e) => e.id));
+  });
+
+  it('new 칩의 값은 종족 칩과 겹치지 않는다', () => {
+    expect(RACE_CHIPS).not.toContain(NEW_CHIP);
+  });
+});
+
+describe('progressChange', () => {
+  it('고른 권을 지금 진행과 견준다', () => {
+    expect(progressChange(null, null)).toBe('none');
+    expect(progressChange(2, null)).toBe('none');
+    expect(progressChange(null, 1)).toBe('first');
+    expect(progressChange(2, 2)).toBe('same');
+    expect(progressChange(2, 3)).toBe('raise');
+    expect(progressChange(2, 1)).toBe('lower');
   });
 });
 
