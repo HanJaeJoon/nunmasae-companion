@@ -115,7 +115,6 @@ export default function SettingsScreen() {
             </View>
             <Text style={[type.body, styles.rowText, { color: colors.text }]}>{t('readThrough', { n: progress })}</Text>
             <Text style={[type.label, { color: colors.accent }]}>{t('changeProgress')}</Text>
-            <Chevron color={colors.subtext} />
           </Pressable>
         )}
 

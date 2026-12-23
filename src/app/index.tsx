@@ -35,6 +35,7 @@ import {
   searchEntries,
   secondaryLocale,
   visibleEntries,
+  showsType,
   type Entry,
   type EntryType,
 } from '@/lib/entries';
@@ -94,9 +95,6 @@ export default function Index() {
       ),
     [found, chosen, progress, newSince, locale, query],
   );
-
-  // 보이는 항목 기준으로만 판정해야 진행 너머 항목의 유형이 드러나지 않는다.
-  const showType = searching || new Set(items.map((e) => e.type)).size > 1;
 
   // 스크롤 위치가 남으면 바뀐 목록의 중간이나 끝 너머가 보인다.
   useEffect(() => {
@@ -163,7 +161,7 @@ export default function Index() {
                   <BookShelf read={progress} size={44} fill={colors.onBand} empty={colors.bandSpineEmpty} ground={band} />
                 </View>
                 <View style={styles.bandText}>
-                  <Text style={[type.overline, { color: colors.onBandMuted }]}>{t('progressOverline')}</Text>
+                  <Text style={[type.sub, { color: colors.onBandMuted }]}>{t('progressOverline')}</Text>
                   <Text style={[type.headline, { color: colors.onBand }]}>{t('bookLabel', { n: progress })}</Text>
                   {locale === 'ko' && (
                     <Text style={[type.sub, { color: colors.onBandMuted }]} numberOfLines={1}>
@@ -340,7 +338,8 @@ export default function Index() {
           </Card>
         }
         renderItem={({ item, index }) => {
-          const sub = [other && item.name[other], showType && t(TYPE_KEYS[item.type])].filter(Boolean).join(' · ');
+          const typed = showsType(item, searching ? null : TABS[tab].types);
+          const sub = [other && item.name[other], typed && t(TYPE_KEYS[item.type])].filter(Boolean).join(' · ');
           return (
             <Pressable
               accessibilityRole="button"
@@ -357,7 +356,12 @@ export default function Index() {
                 <Text style={[type.heading, { color: colors.text }]}>{item.name[locale]}</Text>
                 {sub !== '' && <Text style={[type.sub, { color: colors.subtext }]}>{sub}</Text>}
               </View>
-              {isNewEntry(item, progress, newSince) && <NewBadge />}
+              {/* 새로 나옴 칩을 고르면 모든 행이 new라 되풀이하지 않는다. View는 배지를 행 가운데에 맞춘다. */}
+              {chosen !== NEW_CHIP && isNewEntry(item, progress, newSince) && (
+                <View>
+                  <NewBadge />
+                </View>
+              )}
             </Pressable>
           );
         }}

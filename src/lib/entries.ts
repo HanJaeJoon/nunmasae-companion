@@ -147,6 +147,11 @@ export function filterByChip(
   return chip === NEW_CHIP ? entries.filter((e) => isNewEntry(e, progress, newSince)) : filterByRace(entries, chip);
 }
 
+/** 목록 행에 유형을 적을지. 탭의 첫 유형은 탭 이름이 이미 말하므로 되풀이하지 않는다. 검색은 전 탭 대상이라 null을 주고 늘 적는다. */
+export function showsType(entry: Entry, tabTypes: readonly EntryType[] | null): boolean {
+  return tabTypes === null || entry.type !== tabTypes[0];
+}
+
 /** 진행 선택 화면에서 고른 권이 지금 진행에 비해 무엇인지. 버튼 문구와 안내를 정한다. */
 export function progressChange(
   from: Progress | null,

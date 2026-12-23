@@ -19,6 +19,7 @@ import {
   raceCounts,
   searchEntries,
   secondaryLocale,
+  showsType,
   visibleEntries,
   visibleFacts,
   type Entry,
@@ -262,6 +263,16 @@ describe('new 칩', () => {
 
   it('new 칩의 값은 종족 칩과 겹치지 않는다', () => {
     expect(RACE_CHIPS).not.toContain(NEW_CHIP);
+  });
+});
+
+describe('showsType', () => {
+  it('탭의 첫 유형은 적지 않고, 다른 유형과 검색 중(null)에는 적는다', () => {
+    const person = entry('a', [1]);
+    const creature: Entry = { ...entry('b', [1]), type: 'creature' };
+    expect(showsType(person, ['character', 'creature'])).toBe(false);
+    expect(showsType(creature, ['character', 'creature'])).toBe(true);
+    expect(showsType(person, null)).toBe(true);
   });
 });
 

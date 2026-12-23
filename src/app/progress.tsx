@@ -43,7 +43,7 @@ export default function ProgressScreen() {
   // 첫 실행에는 뒤로 갈 곳이 없으므로 앱 소개를 함께 보인다. 진행 변경은 간결하게.
   const changing = from !== null && router.canGoBack();
   const showEnglish = secondaryLocale(locale) !== null;
-  // 380dp보다 좁으면 행의 책등까지 둘 때 영문 줄이 두 줄로 꺾일 수 있다. 고른 권은 제목 옆 책등이 보여 준다.
+  // 380dp보다 좁으면 행의 책등까지 둘 때 영문 줄이 두 줄로 꺾일 수 있다. 고른 권은 행의 색조와 체크가 알린다.
   const showRowShelf = width >= 380;
   // 글자를 크게 키우면 안내까지 고정한 하단 영역이 화면을 채워 라디오 행이 1~2개만 보인다.
   const pinHint = fontScale < 1.5;
@@ -76,13 +76,10 @@ export default function ProgressScreen() {
         )}
 
         <View style={styles.head}>
-          <View style={styles.headText}>
-            <Text accessibilityRole="header" style={[type.title, { color: colors.text }]}>
-              {t('progressTitle')}
-            </Text>
-            <Text style={[type.body, { color: colors.subtext }]}>{t('progressSubtitle')}</Text>
-          </View>
-          <BookShelf read={selected ?? 0} size={32} />
+          <Text accessibilityRole="header" style={[type.title, { color: colors.text }]}>
+            {t('progressTitle')}
+          </Text>
+          <Text style={[type.body, { color: colors.subtext }]}>{t('progressSubtitle')}</Text>
         </View>
 
         <Card>
@@ -178,12 +175,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
   },
   head: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: space.lg,
-  },
-  headText: {
-    flex: 1,
     gap: space.xs,
   },
   row: {

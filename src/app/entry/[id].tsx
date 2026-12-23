@@ -85,10 +85,7 @@ export default function EntryScreen() {
       {visible ? (
         <>
           <View style={styles.head}>
-            {/* overline의 대문자 변환은 Android에서 문자열을 바꿔 TTS가 철자로 읽을 수 있어 원문을 이름으로 준다. */}
-            <Text accessibilityLabel={t(TYPE_KEYS[entry.type])} style={[type.overline, { color: colors.accent }]}>
-              {t(TYPE_KEYS[entry.type])}
-            </Text>
+            <Text style={[type.sub, { color: colors.subtext }]}>{t(TYPE_KEYS[entry.type])}</Text>
             <Text accessibilityRole="header" style={[type.display, { color: colors.text }]}>
               {entry.name[locale]}
             </Text>
@@ -119,14 +116,19 @@ export default function EntryScreen() {
                 <Text numberOfLines={1} style={[styles.bookTitle, { color: colors.subtext }]}>
                   {BOOKS[group.at as Progress].ko}
                 </Text>
+                {/* 묶음의 사실은 at이 같아 전부 new이거나 전부 아니다. View는 배지를 줄 가운데에 맞춘다. */}
+                {isNewFact(group.facts[0], progress, newSince) && (
+                  <View>
+                    <NewBadge />
+                  </View>
+                )}
               </View>
               <View accessibilityRole="list" style={styles.facts}>
                 {group.facts.map((f, i) => {
-                  const isNew = isNewFact(f, progress, newSince);
                   const masked = isMasked(f, progress) && !revealed.has(f);
                   const firstLineCenter = masked
                     ? space.md + maskTopHeight / 2
-                    : isNew || f.major
+                    : f.major
                       ? badgeCenter
                       : (type.body.lineHeight * fontScale) / 2;
                   return (
@@ -139,10 +141,7 @@ export default function EntryScreen() {
                         <View
                           style={[
                             styles.dot,
-                            {
-                              marginTop: firstLineCenter - DOT / 2,
-                              backgroundColor: isNew ? colors.accent : colors.spineRead,
-                            },
+                            { marginTop: firstLineCenter - DOT / 2, backgroundColor: colors.spineRead },
                           ]}
                         />
                       </View>
@@ -150,7 +149,7 @@ export default function EntryScreen() {
                       {masked ? (
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={isNew ? `${t('newBadge')}, ${t('revealMajor')}` : t('revealMajor')}
+                          accessibilityLabel={t('revealMajor')}
                           onPress={() => {
                             setRevealed((prev) => new Set(prev).add(f));
                             setLastRevealed(f);
@@ -163,11 +162,10 @@ export default function EntryScreen() {
                           {({ pressed }) => (
                             <>
                               <View style={styles.maskTop}>
-                                <View style={[styles.badges, { minHeight: maskTopHeight }]}>
-                                  <Text style={[type.overline, { color: colors.majorInk }]}>{t('majorTwist')}</Text>
-                                  {isNew && <NewBadge />}
+                                <View style={[styles.maskLabel, { minHeight: maskTopHeight }]}>
+                                  <Text style={[type.label, { color: colors.majorInk }]}>{t('majorTwist')}</Text>
                                 </View>
-                                <Text style={[type.label, { color: colors.majorInk }]}>{t('tapToReveal')}</Text>
+                                <Text style={[type.sub, { color: colors.majorInk }]}>{t('tapToReveal')}</Text>
                               </View>
                               <View
                                 accessibilityElementsHidden
@@ -190,12 +188,7 @@ export default function EntryScreen() {
                         </Pressable>
                       ) : (
                         <View style={styles.factBody}>
-                          {(isNew || f.major) && (
-                            <View style={styles.badges}>
-                              {isNew && <NewBadge />}
-                              {f.major && <MajorBadge />}
-                            </View>
-                          )}
+                          {f.major && <MajorBadge />}
                           <Animated.View entering={revealed.has(f) ? REVEAL_IN : undefined}>
                             <Text
                               ref={f === lastRevealed ? focusRevealed : undefined}
@@ -230,12 +223,7 @@ export default function EntryScreen() {
           {mentions.length > 0 && (
             <Card>
               <View style={[styles.cardHead, { borderBottomColor: colors.rule }]}>
-                <Text
-                  accessibilityRole="header"
-                  aria-level={2}
-                  accessibilityLabel={t('mentionedIn')}
-                  style={[type.overline, { color: colors.subtext }]}
-                >
+                <Text accessibilityRole="header" aria-level={2} style={[type.label, { color: colors.text }]}>
                   {t('mentionedIn')}
                 </Text>
               </View>
@@ -311,7 +299,7 @@ const styles = StyleSheet.create({
   },
   bookTitle: {
     ...type.sub,
-    flexShrink: 1,
+    flex: 1,
   },
   facts: {
     gap: space.md,
@@ -332,12 +320,6 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: space.xs,
   },
-  badges: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: space.sm,
-  },
   mask: {
     flex: 1,
     gap: space.sm,
@@ -351,6 +333,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     columnGap: space.sm,
+  },
+  maskLabel: {
+    justifyContent: 'center',
   },
   maskBars: {
     gap: 6,

@@ -24,14 +24,9 @@ export const type = {
   label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   /** 보조 줄 */
   sub: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
-  /** 구획 이름 */
-  overline: { fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
   /** New, 주요 표식 */
   badge: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
 } as const satisfies Record<string, TextStyle>;
 
 /** ms. fast는 눌림과 토글, base는 등장. */
 export const motion = { fast: 120, base: 220 } as const;
-
-/** boxShadow 문자열. */
-export const shadow = { card: '0 1px 2px rgba(20, 30, 28, 0.06)' } as const;
