@@ -315,11 +315,6 @@ export default function Index() {
         keyboardDismissMode="on-drag"
         // edge-to-edge 라 내비게이션 바 높이를 더하지 않으면 마지막 행이 바에 가려진다.
         contentContainerStyle={[styles.list, { paddingBottom: space.xxl + insets.bottom }]}
-        ItemSeparatorComponent={() => (
-          <View style={[styles.side, styles.separator, { backgroundColor: colors.panel, borderColor: colors.border }]}>
-            <View style={[styles.rule, { backgroundColor: colors.rule }]} />
-          </View>
-        )}
         ListEmptyComponent={
           <Card style={styles.empty}>
             {noMatches ? (
@@ -352,10 +347,11 @@ export default function Index() {
                 styles.side,
                 styles.row,
                 { backgroundColor: pressed ? colors.pressed : colors.panel, borderColor: colors.border },
-                index === 0 && styles.first,
+                index === 0 ? styles.first : styles.overlap,
                 index === items.length - 1 && styles.last,
               ]}
             >
+              {index > 0 && <View style={[styles.rule, { backgroundColor: colors.rule }]} />}
               <View style={styles.rowText}>
                 <Text style={[type.heading, { color: colors.text }]}>{item.name[locale]}</Text>
                 {sub !== '' && <Text style={[type.sub, { color: colors.subtext }]}>{sub}</Text>}
@@ -493,7 +489,7 @@ const styles = StyleSheet.create({
   list: {
     paddingTop: space.md,
   },
-  // 행과 구분선이 이어져 Card 와 같은 테두리 하나로 보인다. 위아래는 첫 행과 끝 행이 그린다.
+  // 행이 이어져 Card 와 같은 테두리 하나로 보인다. 위아래는 첫 행과 끝 행이 그린다.
   side: {
     borderLeftWidth: 1,
     borderRightWidth: 1,
@@ -520,10 +516,15 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
   },
-  separator: {
-    paddingLeft: space.lg,
+  // 행 높이가 픽셀로 나누어떨어지지 않으면 반올림으로 행 사이가 1px 벌어져 바탕이 비친다. 한 픽셀 겹쳐 막는다.
+  overlap: {
+    marginTop: -StyleSheet.hairlineWidth,
   },
   rule: {
+    position: 'absolute',
+    top: 0,
+    left: space.lg,
+    right: 0,
     height: 1,
   },
   empty: {
